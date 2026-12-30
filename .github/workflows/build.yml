@@ -1,0 +1,30 @@
+name: Zbuduj APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Testy szyfrowania i przesylania
+        run: |
+          S=app/src/main/java/pl/dwatelefony
+          mkdir -p "$RUNNER_TEMP/t"
+          "$JAVA_HOME_17_X64/bin/javac" -encoding UTF-8 -d "$RUNNER_TEMP/t" $S/Msg.java $S/Crypto.java $S/Net.java test/pl/dwatelefony/T.java
+          "$JAVA_HOME_17_X64/bin/java" -cp "$RUNNER_TEMP/t" pl.dwatelefony.T
+      - name: Budowanie
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/g.zip" https://services.gradle.org/distributions/gradle-8.9-bin.zip
+          unzip -q "$RUNNER_TEMP/g.zip" -d "$RUNNER_TEMP"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          "$RUNNER_TEMP/gradle-8.9/bin/gradle" --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk DwaTelefony.apk
+          ls -l DwaTelefony.apk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DwaTelefony-apk
+          path: DwaTelefony.apk
+          if-no-files-found: error
